@@ -9,13 +9,14 @@ Alternative firmware for the Noise Engineering Versio platform.
 > record; `docs/index.html` is generated alongside it by hand, so if the two
 > disagree, trust this one.
 
-> **Version 0.3.0 — installs from Noise Engineering's own firmware page.**
+> **Version 0.4.1 — installs from Noise Engineering's own firmware page.**
 > Put the module in DFU, hand it `smack_versio.bin`, done — no terminal, no
 > bootloader, no extra tools. Confirmed on a module 2026-08-20.
 >
 > Everything else is confirmed too: audio, capture, the knob layout, the
-> effects and LIVE mode, with a boot CPU report of **50–75% at the worst
-> case**. See [Is it working?](#is-it-working).
+> effects, LIVE mode, the punch button and the DJ filter, with a boot CPU
+> report of **50–75% at the worst case** outside DUAL. See
+> [Is it working?](#is-it-working).
 >
 > **Do not flash v0.1.0.** It hard-faults on boot — the audio callback treated
 > libDaisy's `size` as frames when it is samples and overran its buffer every
@@ -55,8 +56,8 @@ that you wanted it.
 That loop is then cut into a grid of slices. The slices get re-ordered, and a
 proportion of them get an effect applied — which slices, which effects, and in
 what order, all follow from one **SEED** value. Turn SEED and you get a
-different arrangement of the same audio. **BLEND** crossfades between the clean
-loop and the glitched pattern.
+different arrangement of the same audio. **BLEND** crossfades between your live
+input and the effected loop.
 
 Everything is quantised to a clock, so it stays in time with the rest of the
 rack.
@@ -81,7 +82,7 @@ than editing individual slices.
    module is not silent before you do anything.
 2. Patch a clock into **CLK** if you have one. If you don't, it free-runs.
 3. Play something.
-4. Hold **CAPTURE** for half a second. The last few bars become a loop and
+4. Hold **CAPTURE** for about a second. The last few bars become a loop and
    start playing.
 5. Turn **FX** and **ORDER** up. Turn **SEED** until you like the pattern.
 6. **BLEND** decides how much of the mangling you hear.
@@ -124,7 +125,7 @@ being trimmed to a partial loop, which would leave it off the grid and drifting
 against your clock. At any normal tempo you will never see this.
 
 Note that 51 BPM is the tempo the *engine* sees, not the one on your clock
-source: with **CLK** set to `×2`, a 100 BPM clock lands there. The drop sticks
+source: with **CLK** set to `/2`, a 100 BPM clock lands there. The drop sticks
 until the knob moves — if the tempo comes back up, LENGTH stays at the shorter
 setting, because a parked knob sends nothing. Sweep LENGTH off its position and
 back to restore it.
@@ -319,7 +320,13 @@ the whole port, and it is also the piece that is most thoroughly tested — see
 
 **With nothing patched**, it free-runs. The tempo it free-runs at is the last
 tempo it successfully locked to, remembered across power cycles — not a fixed
-120.
+120. And each time you capture with no clock patched, the module listens to the
+last few seconds of what you played and, if it finds a tempo between 50 and
+200 BPM, free-runs at that instead.
+
+**The CLK switch works with or without a clock.** Patched, it re-reads the
+incoming pulses as twice or half the tempo; unpatched, it moves the free-run
+tempo by the same amount, so it will re-time a loop you have already captured.
 
 ---
 
@@ -329,7 +336,7 @@ Four RGB LEDs are the entire status display.
 
 | LED | Shows |
 |---|---|
-| **STATE** | dim blue idle · amber armed · red recording · green looping |
+| **STATE** | dim blue idle · amber armed · red recording · green looping · cyan = LIVE |
 | **PLAY** | Ramps once per pass through the loop. Moving = a loop is playing |
 | **BLEND** | The BLEND knob's position |
 | **CLOCK** | blue external · purple inferred · white free-running · **red = CPU above 80%** |
@@ -368,20 +375,19 @@ Full procedure, including the one-time bootloader step and how to go back to
 stock: **[firmware/FLASHING.md](firmware/FLASHING.md)**.
 
 The short version: the micro-USB port is on the back of the Daisy Seed, so the
-module comes out of the case. This build needs the Daisy bootloader installed
-once, because the app is larger than the STM32H750's 128 KB of internal flash
-and runs from SRAM instead.
+module comes out of the case. Put it in DFU — hold BOOT, tap RESET, release
+BOOT — and hand `smack_versio.bin` to [Noise Engineering's firmware
+page](https://portal.noiseengineering.us/). No terminal, no bootloader, no
+extra tools. The same page puts the module back to stock.
 
-**You do not need a terminal for either step.** Electro-Smith's [Daisy Web
-Programmer](https://flash.daisy.audio/) flashes the bootloader and then the
-firmware from Chrome or Edge, and works out the app's `0x90040000` address
-itself — you never type one.
+`smack_versio.bin` is a plain internal-flash image: 117,132 bytes of the
+STM32H750's 128 KB.
 
-Noise Engineering's own firmware page does accept a file you choose yourself,
-and it is how you put the module back to stock — but it writes internal flash,
-and this build lives in QSPI behind the Daisy bootloader, so it cannot install
-this one. See [FLASHING.md](firmware/FLASHING.md) for why, and what would have
-to change.
+The zip also carries `smack_versio-bootsram.bin`, the same firmware built to
+run from QSPI behind the Daisy bootloader. It needs the bootloader installed
+once, and Noise Engineering's page cannot install it — use Electro-Smith's
+[Daisy Web Programmer](https://flash.daisy.audio/) or the terminal route in
+[FLASHING.md](firmware/FLASHING.md). Almost nobody needs this one.
 
 ---
 
@@ -447,8 +453,8 @@ mode from working on every build before v0.2.0.
 | Persistent settings | **Verified natively.** 6 tests covering the flash-wear limiter and the version guard |
 | Engine at 48 kHz | **Verified natively.** The upstream suite passes at 48 k unmodified |
 | Allocator | **Verified natively.** Engine runs on the SDRAM pool, 27.63 MB of 32 MB |
-| Host shim, controls, LEDs | **Built, never run.** Compiles; nobody has heard it |
-| CPU headroom | **Unmeasured.** The one thing that needs hardware |
+| Host shim, controls, LEDs | **Confirmed on a module.** Capture, re-roll, LIVE, DUAL, the punch button and the DJ filter have all been played |
+| CPU headroom | **Measured on a module.** 50–75% at the worst outside DUAL; DUAL's worst run read 75–90% |
 
 ---
 
@@ -460,9 +466,9 @@ mode from working on every build before v0.2.0.
 | Width | 10 HP |
 | Sample rate | 48 kHz |
 | Block size | 128 frames |
-| Max loop | ~70 s buffer, 13.4 MB of the 64 MB SDRAM |
+| Max loop | 16 bars. 150 s buffer, 27.6 MB of a 32 MB pool in the 64 MB SDRAM |
 | Effects | 26, one per lane at a time |
-| Binary | ~142 KB, runs from SRAM via the Daisy bootloader |
+| Binary | 117,132 bytes, in the STM32H750's 128 KB of internal flash |
 
 ---
 

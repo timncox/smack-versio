@@ -232,7 +232,8 @@ footer a:hover{color:var(--cy)}
     <p>Everything on this page is on real hardware: capture, the knob layout, the effects, LIVE
       mode, the punch button and the DJ filter. <b>The boot CPU report reads 50–75% at the worst
       of two hard runs</b> — the other read under 50% — so the headroom question the whole
-      design rested on is answered. It fits.</p>
+      design rested on is answered. It fits. (DUAL costs more: its worst run read
+      75–90%. See <a href="#deeper">DUAL</a>.)</p>
     <p>It is a 10&nbsp;HP module with seven knobs, two switches and one button, and it does
       rather more than that sounds like. Everything below is how.</p>
   </div>
@@ -338,7 +339,7 @@ footer a:hover{color:var(--cy)}
   </div>
   <p><b>Very slow clocks shorten the longest LENGTH.</b> A loop may take at most half the
     module's 150-second buffer, because the recorder has to keep writing a fresh loop alongside
-    the one that is playing. Below about 51&nbsp;BPM — which <i>CLK</i> at <code>×2</code> reaches
+    the one that is playing. Below about 51&nbsp;BPM — which <i>CLK</i> at <code>/2</code> reaches
     from a 100&nbsp;BPM clock — LENGTH drops a notch rather than being trimmed off-grid. It stays
     dropped until the knob moves, so sweep LENGTH and back if it seems stuck short.</p>
   <p><b>LENGTH, SLICE and SEED are stepped</b>, and a stepped control parked exactly on a
@@ -349,19 +350,21 @@ footer a:hover{color:var(--cy)}
 </div></section>
 
 <section id="deeper"><div class="wrap reveal">
-  <h2 class="sh">Three more things</h2>
-  <div class="sub">04 — A switch position, a knob, and a third tap</div>
+  <h2 class="sh">Four more things</h2>
+  <div class="sub">04 — Two switch positions, a knob, and a third tap</div>
   <p class="lede">The panel ran out of room before the module ran out of things worth
-    having. These three are what the MODE switch and a triple-tap buy back.</p>
+    having. These are what the MODE switch and a triple-tap buy back.</p>
 
   <div class="alarm note" style="margin-top:26px">
     <h3>PUNCH — MODE switch left</h3>
     <p>The button becomes a momentary effect punch. <b>Hold it and every slice is forced
       through one chosen effect; release and the pattern snaps back.</b></p>
-    <p>Nothing else is on the button here — no re-roll, no capture, no clear, no LIVE. That
+    <p>Nothing else is on the button here — no re-roll, no capture, no clear, no LIVE, no
+      config layer. That
       is the point: a punch you have to think about is not a punch, and a gesture that might
       re-roll your pattern instead cannot be played hard. Capture in the centre position,
-      then flip left to perform.</p>
+      then flip left to perform. Flip the switch away while you are still holding and the
+      punch is released for you.</p>
     <p><b>Punch CLEAN is the one to try first.</b> Instead of adding an effect it momentarily
       <i>drops</i> the glitch pattern, so a busy loop snaps back to unmangled for as long as
       you hold. On a dense pattern it is the biggest gesture on the module.</p>
@@ -407,6 +410,21 @@ footer a:hover{color:var(--cy)}
       filter has it. A deliberate swap rather than a compromise: pitch range is a
       set-and-forget parameter and a filter sweep is a performance one.</p>
   </div>
+
+  <div class="alarm note" style="margin-top:26px">
+    <h3>DUAL — MODE switch right</h3>
+    <p><b>Left and right stop being a stereo pair.</b> Each becomes its own lane, rolling its
+      own pattern from the same SEED and hard-panned to its own side. Same knobs, same seed,
+      two different manglings — one in each ear.</p>
+    <p>The button keeps every gesture it has in the centre position: re-roll, capture, clear,
+      LIVE and the config layer all work here.</p>
+    <p><b>It costs most of the module's remaining CPU.</b> The effected path renders twice
+      instead of once, and how much that costs depends on the rest of the settings: one hard
+      run in DUAL read 75–90% on the boot report, another stayed at 50–75%. It has not
+      reached the red, which is 90%. Treat DUAL as a deliberate setting rather than somewhere
+      to leave the switch — and if you want it cheaper, pull BLEND back, because only the
+      effected path renders twice.</p>
+  </div>
 </div></section>
 
 <section id="clock"><div class="wrap reveal">
@@ -440,7 +458,13 @@ footer a:hover{color:var(--cy)}
     train drives the real engine to capture a bar of 95,985 frames against a 96,000 target,
     an error of 0.02%.</p>
   <p><b>With nothing patched it free-runs</b> — at the last tempo it successfully locked to,
-    remembered across power cycles, rather than a fixed 120.</p>
+    remembered across power cycles, rather than a fixed 120. And each time you capture with
+    no clock patched, the module listens to the last few seconds of what you played and, if it
+    finds a tempo between 50 and 200&nbsp;BPM, free-runs at that instead.</p>
+  <p><b>The CLK switch is left <code>×2</code>, centre <code>=1</code>, right
+    <code>/2</code></b>, and it works with or without a clock: patched, it re-reads the
+    incoming pulses as twice or half the tempo; unpatched, it moves the free-run tempo by the
+    same amount, so it will re-time a loop you have already captured.</p>
 </div></section>
 
 <section id="leds"><div class="wrap reveal">
@@ -543,7 +567,7 @@ footer a:hover{color:var(--cy)}
 <b>bootloader tab → a v6.4 image</b>
 
 <i># every time — power-cycle, then while the bootloader's LED pulses:</i>
-<b>file upload tab → smack_versio.bin</b></pre>
+<b>file upload tab → smack_versio-bootsram.bin</b></pre>
   <p style="margin-top:22px">You never type an
     address. The app has to land at <code>0x90040000</code> rather than the start of QSPI, and
     the programmer derives that from the device — when the writable region begins at
@@ -657,7 +681,7 @@ footer a:hover{color:var(--cy)}
       <tr><td>DJ filter</td><td>Two cascaded TPT one-poles per channel: &minus;56&nbsp;dB at 1&nbsp;kHz fully left, &minus;72&nbsp;dB at 100&nbsp;Hz fully right, flat to 0.01&nbsp;dB at centre</td></tr>
       <tr><td>Persistent settings</td><td>The config layer and the free-run tempo survive power cycles, behind a guard that refuses a struct written by any other build</td></tr>
       <tr><td>Flash budget</td><td>The shipping image is 117,132 of 131,072 bytes. It is built for size where the alternative build is built for speed, because only one of them is flash-bound</td></tr>
-      <tr><td>CPU headroom</td><td>Two hard runs read 50–75% and under 50%. The 80% alarm has never fired</td></tr>
+      <tr><td>CPU headroom</td><td>Two hard runs read 50–75% and under 50%. DUAL is the expensive position: its worst run read 75–90%, still short of the red</td></tr>
       <tr><td>Panel geometry</td><td>Derived from a 1:1 print template and reproduces the Eurorack mounting standard to 0.01&nbsp;mm. The button hole is the one placed by eye</td></tr>
     </tbody>
   </table>
@@ -1011,7 +1035,7 @@ function drawPanel() {
   }, "", {
     k: "Knob " + (i + 1) + " · " + k.sub, t: k.name, s: "⌀" + k.d + " mm bushing · CV summed",
     d: KNOB_TEXT[i],
-    m: ["x <b>" + k.x + " mm</b>", "y <b>" + k.y + " mm</b>", "ADC channel <b>" + i + "</b>"]
+    m: ["x <b>" + k.x + " mm</b>", "y <b>" + k.y + " mm</b>", "ADC channel <b>" + KNOB_ADC[i] + "</b>"]
   }));
 
   PANEL.leds.forEach((l, i) => addHole("led" + i, "circle", {
@@ -1027,9 +1051,11 @@ function drawPanel() {
     cx: s.x, cy: s.y, r: s.d / 2, fill: "#05070a",
     stroke: "rgba(223,231,236,.3)", "stroke-width": .2
   }, "", {
-    k: "Switch " + i, t: s.name, s: "3-position · " + s.pos.join(" / "),
+    k: "Switch " + i, t: s.name, /* The CLK legend is stored slow-to-fast; on the module left is the fast
+       side, so it is reversed here to read left / centre / right like MODE. */
+    s: "3-position · " + (i === 0 ? s.pos.slice().reverse() : s.pos).join(" / ").replace("x2", "×2"),
     d: i === 0
-      ? "Multiplies or divides the incoming clock, so the loop grid can sit at half or double the rack's tempo without retiming anything upstream."
+      ? "Left ×2, centre =1, right /2. Multiplies or divides the incoming clock, so the loop grid can sit at half or double the rack's tempo without retiming anything upstream. With nothing patched it scales the free-run tempo the same way."
       : "What the module does, and mostly what the button does. Left, the button becomes a momentary effect punch; right, left and right split into two independently glitched lanes; centre is everything else.",
     m: ["x <b>" + s.x + " mm</b>", "y <b>" + s.y + " mm</b>"]
   }));
@@ -1072,17 +1098,23 @@ function drawPanel() {
   bt.textContent = b.name; gP.appendChild(bt);
 }
 
+/* Which ADC channel reads each knob, in PANEL.knobs order (FX, ORDER, LENGTH,
+   SLICE, BLEND, SEED, PITCH). The channels run down the columns -- left, then
+   centre, then right -- so this is not the array index. Matches the P[] table
+   in firmware/smack_versio.cpp. */
+const KNOB_ADC = [0, 4, 2, 1, 5, 3, 6];
+
 const KNOB_TEXT = [
   "How many slices get an effect, from none to all. Under CV this is the thing the Move version cannot do.",
   "How much the slice order is scrambled. At zero the loop plays straight; at full it is rearranged every pass.",
   "Loop length in steps: 8, 16, 32, 64, 128 or 256 — the longest is 16 bars. Stepped, with a deadband so CV noise cannot re-slice the loop continuously.",
   "How finely the loop is cut. Shorter slices mean more of them, which is also the expensive direction for CPU.",
-  "Crossfades the clean loop against the glitched pattern. The whole instrument in one knob.",
+  "Your live input against the effected loop. Fully left is dry thru. Until a loop is captured there is nothing to blend with, so the input passes straight through wherever the knob sits.",
   "Which pattern. Same seed, same result, every time — this is the 'I don't like this one' knob.",
   "How far the pitch-shifting effects are allowed to move, in semitones — or, if you hand it the job in the config layer, a DJ filter sweeping the whole output."
 ];
 const LED_TEXT = [
-  "Engine state: dim blue idle, amber armed, red recording, green looping.",
+  "Engine state: dim blue idle, amber armed, red recording, green looping, cyan in LIVE. White while a PUNCH is held, magenta while the config layer is open.",
   "Ramps once per pass through the loop. If this is moving, a loop is captured and playing.",
   "Mirrors the BLEND knob, so you can see where the crossfade sits without looking down.",
   "Clock source — blue external, purple inferred, white free-running. It also goes red above 80% CPU, because on the first flash that question outranks everything else."
